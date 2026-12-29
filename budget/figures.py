@@ -11,7 +11,11 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from budget.schema import CASH_FLOW, CATEGORIES, EXPENSE, INCOME, NON_CASH_FLOW
+from budget.schema import (
+    CASH_FLOW, CATEGORIES, EXPENSE, INCOME, NON_CASH_FLOW, OWNERS,
+)  # fmt: skip
+
+REST = "כל השאר"
 
 
 @dataclass(frozen=True)
@@ -45,32 +49,62 @@ def _sum(rows: pd.DataFrame, direction: str) -> float:
     return float(rows.loc[rows["direction"] == direction, "amount"].sum())
 
 
-def category_table(
-    totals: pd.DataFrame, direction: str, year: int, month: int | None
+def _measures(
+    rows: pd.DataFrame, keys: list[str], month: int | None, months: int
 ) -> pd.DataFrame:
-    """Rows: every category with activity this year, in the agreed order.
-
-    Columns: kind, category, label, period, average, year_total, and one
-    column per owner holding that owner's part of the chosen period.
-    """
-    year_rows = _year(totals, year)
-    year_rows = year_rows[year_rows["direction"] == direction]
-    period_rows = _period(year_rows, year, month)
-    keys = ["kind", "category"]
-
-    table = year_rows.groupby(keys)["amount"].sum().rename("year_total").to_frame()
-    table["average"] = table["year_total"] / _months_with_data(totals, year)
-    table["period"] = period_rows.groupby(keys)["amount"].sum()
-    by_owner = period_rows.pivot_table(
+    """The value columns of category_table, one row per combination of keys."""
+    in_period = rows if month is None else rows[rows["month"] == month]
+    by_month = rows.pivot_table(
+        index=keys, columns="month", values="amount", aggfunc="sum"
+    ).reindex(columns=range(1, 13))
+    by_owner = in_period.pivot_table(
         index=keys, columns="owner", values="amount", aggfunc="sum"
-    )
-    table = table.join(by_owner).fillna(0.0).reset_index()
+    ).reindex(columns=list(OWNERS))
+    table = by_month.join(by_owner)
+    table["period"] = in_period.groupby(keys)["amount"].sum()
+    table["year_total"] = rows.groupby(keys)["amount"].sum()
+    table["average"] = table["year_total"] / months
+    return table.fillna(0.0).reset_index()
 
-    order = {category.name: i for i, category in enumerate(CATEGORIES)}
-    labels = {category.name: category.display for category in CATEGORIES}
-    table["label"] = table["category"].map(labels)
-    return table.sort_values("category", key=lambda names: names.map(order)).reset_index(
-        drop=True
+
+def category_table(
+    totals: pd.DataFrame, direction: str, year: int, month: int | None, detail: str
+) -> pd.DataFrame:
+    """Every category with activity this year, and what it is made of.
+
+    detail is the column that splits a category: "subcategory" or "owner".
+    A category's own row has an empty `detail`. Its parts follow it, each with
+    the part's name there.
+
+    Value columns: 1 to 12 for the months, one per owner for that owner's part
+    of the chosen period, period, average (monthly) and year_total.
+    """
+    rows = _year(totals, year)
+    rows = rows[rows["direction"] == direction]
+    months = _months_with_data(totals, year)
+
+    whole = _measures(rows, ["kind", "category"], month, months).assign(detail="")
+    named = rows[rows[detail] != ""].rename(columns={detail: "detail"})
+    # The owner columns are still needed when the split itself is by owner.
+    named = named.assign(owner=rows["owner"])
+    parts = _measures(named, ["kind", "category", "detail"], month, months)
+    table = pd.concat([whole, parts], ignore_index=True)
+
+    category_order = {category.name: i for i, category in enumerate(CATEGORIES)}
+    details = {
+        (category.name, name): i
+        for category in CATEGORIES
+        for i, name in enumerate(
+            ("", *(OWNERS if detail == "owner" else category.subcategories))
+        )
+    }
+    table["label"] = table["category"].map({c.name: c.display for c in CATEGORIES})
+    table["_category"] = table["category"].map(category_order)
+    table["_detail"] = [details[key] for key in zip(table["category"], table["detail"])]
+    return (
+        table.sort_values(["_category", "_detail"])
+        .drop(columns=["_category", "_detail"])
+        .reset_index(drop=True)
     )
 
 
@@ -103,14 +137,24 @@ def year_figures(totals: pd.DataFrame, year: int) -> YearFigures:
     )
 
 
-def expense_shares(totals: pd.DataFrame, year: int, month: int | None) -> pd.DataFrame:
-    """Each expense category's part of the period's expenses, largest first."""
-    table = category_table(totals, EXPENSE, year, month)
-    table = table[table["period"] > 0].copy()
-    table["share"] = table["period"] / table["period"].sum()
-    return table.sort_values("share", ascending=False)[
-        ["category", "period", "share"]
-    ].reset_index(drop=True)
+def expense_slices(
+    totals: pd.DataFrame, year: int, month: int | None, limit: int = 7
+) -> pd.DataFrame:
+    """The period's largest expense categories, and one last row for the rest.
+
+    Columns: name, amount, share, and members (the categories inside the row).
+    """
+    rows = _period(totals, year, month)
+    rows = rows[rows["direction"] == EXPENSE]
+    amounts = rows.groupby("category")["amount"].sum().sort_values(ascending=False)
+    amounts = amounts[amounts > 0]
+    top, rest = amounts.iloc[:limit], amounts.iloc[limit:]
+    slices = [(name, amount, name) for name, amount in top.items()]
+    if len(rest):
+        slices.append((REST, float(rest.sum()), ", ".join(rest.index)))
+    table = pd.DataFrame(slices, columns=["name", "amount", "members"])
+    table["share"] = table["amount"] / amounts.sum()
+    return table
 
 
 def income_and_expense_by_month(totals: pd.DataFrame, year: int) -> pd.DataFrame:

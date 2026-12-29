@@ -29,6 +29,11 @@ STATUSES = (STATUS_OK, STATUS_REVIEW, STATUS_APPROVED)
 # flagged so the user can say whether it is really non-cash-flow.
 ONE_OFF_THRESHOLD = 1000
 
+# A supermarket purchase of this amount (NIS) or more is a large one.
+LARGE_GROCERIES_FROM = 400
+LARGE_GROCERIES = "קניות גדולות"
+SMALL_GROCERIES = "השלמות"
+
 # Column name in the files -> Hebrew name.
 TRANSACTION_COLUMNS = {
     "id": "מספר מזהה",
@@ -37,6 +42,7 @@ TRANSACTION_COLUMNS = {
     "amount": "סכום",
     "source": "מקור",
     "category": "קטגוריה",
+    "subcategory": "פירוט קטגוריה",
     "kind": "סוג",
     "owner": "שייך ל",
     "status": "סטטוס",
@@ -59,6 +65,7 @@ class Category:
     name: str  # the value stored in the files, unique
     direction: str
     kind: str
+    subcategories: tuple[str, ...] = ()
     label: str = ""  # shorter name for the screen, when it differs
 
     @property
@@ -66,32 +73,49 @@ class Category:
         return self.label or self.name
 
 
+# To add, rename or remove a category or a sub-category, edit this list and
+# docs/data-contract.md. The screens follow the order here.
 CATEGORIES = (
     Category("משכורת", INCOME, CASH_FLOW),
     Category("העברה מהעסק", INCOME, CASH_FLOW),
     Category("מענקים", INCOME, NON_CASH_FLOW),
     Category("מלגות", INCOME, NON_CASH_FLOW),
     Category("מתנות", INCOME, NON_CASH_FLOW),
-    Category("הכנסה אחרת", INCOME, NON_CASH_FLOW, "אחר"),
-    Category("דיור", EXPENSE, CASH_FLOW),
-    Category("חשבונות", EXPENSE, CASH_FLOW),
-    Category("סופר", EXPENSE, CASH_FLOW),
-    Category("מסעדות", EXPENSE, CASH_FLOW),
-    Category("דלק ותחבורה", EXPENSE, CASH_FLOW),
-    Category("ביטוחים ובריאות", EXPENSE, CASH_FLOW),
-    Category("לימודים", EXPENSE, CASH_FLOW),
-    Category("תקשורת ומנויים", EXPENSE, CASH_FLOW),
-    Category("ביגוד וטיפוח", EXPENSE, CASH_FLOW),
-    Category("פנאי ומתנות", EXPENSE, CASH_FLOW),
-    Category("עמלות", EXPENSE, CASH_FLOW),
-    Category("הוצאה תזרימית אחרת", EXPENSE, CASH_FLOW, "אחר"),
-    Category("תיקון רכב", EXPENSE, NON_CASH_FLOW),
-    Category("טסט ואגרות", EXPENSE, NON_CASH_FLOW),
-    Category("מוצרי חשמל ובית", EXPENSE, NON_CASH_FLOW),
+    Category("הכנסה אחרת", INCOME, NON_CASH_FLOW, label="אחר"),
+    Category("דיור", EXPENSE, CASH_FLOW, ("שכר דירה", "ועד בית")),
+    Category(
+        "חשבונות", EXPENSE, CASH_FLOW,
+        ("ארנונה", "חשמל", "מים", "גז", "מיסי יישוב", "מיסי ביטחון"),
+    ),
+    Category("סופר", EXPENSE, CASH_FLOW, (LARGE_GROCERIES, SMALL_GROCERIES)),
+    Category(
+        "דלק ותחבורה", EXPENSE, CASH_FLOW,
+        ("דלק", "תחבורה ציבורית", "חניות", "כביש 6", "טיפולים שוטפים"),
+    ),
+    Category(
+        "ביטוחים ובריאות", EXPENSE, CASH_FLOW,
+        ("ביטוח רכב", "קופת חולים", "ביטוח לאומי", "פארם ותרופות"),
+    ),
+    Category("לימודים", EXPENSE, CASH_FLOW, ("שכר לימוד", "ציוד לימודי")),
+    Category(
+        "תקשורת ומנויים", EXPENSE, CASH_FLOW,
+        ("אינטרנט", "סלולר", "מנויים דיגיטליים", "אחסון בענן"),
+    ),
+    Category("ביגוד וטיפוח", EXPENSE, CASH_FLOW, ("בגדים", "תספורת", "טיפוח")),
+    Category("אוכל בחוץ", EXPENSE, CASH_FLOW, ("מסעדות", "אוכל בדרכים")),
+    Category(
+        "פנאי", EXPENSE, CASH_FLOW,
+        ("חוגים", "יציאות וטיולים", "תחביבים", "מתנות לאחרים"),
+    ),
+    Category("תרומות", EXPENSE, CASH_FLOW),
+    Category("עמלות", EXPENSE, CASH_FLOW, ("עמלות בנק", "דמי כרטיס")),
+    Category("הוצאה תזרימית אחרת", EXPENSE, CASH_FLOW, label="אחר"),
+    Category("רכב", EXPENSE, NON_CASH_FLOW, ("תיקונים", "טסט", "אגרות")),
+    Category("בית", EXPENSE, NON_CASH_FLOW, ("מוצרי חשמל", "ריהוט ועיצוב", "תיקונים")),
     Category("קורסים", EXPENSE, NON_CASH_FLOW),
-    Category("חופשות", EXPENSE, NON_CASH_FLOW),
-    Category("הוצאה לא תזרימית אחרת", EXPENSE, NON_CASH_FLOW, "אחר"),
-)
+    Category("חופשות", EXPENSE, NON_CASH_FLOW, ("טיסות", "לינה", "הוצאות בחופשה")),
+    Category("הוצאה לא תזרימית אחרת", EXPENSE, NON_CASH_FLOW, label="אחר"),
+)  # fmt: skip
 
 # Money moving between the household's own accounts, including the monthly
 # credit-card charge in the bank file. Never counted as income or expense.

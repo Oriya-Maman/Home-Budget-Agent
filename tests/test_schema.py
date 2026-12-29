@@ -1,6 +1,8 @@
 from pathlib import Path
 
-from budget.schema import CATEGORY_NAMES, CATEGORIES, DOCUMENT_COLUMNS, TRANSACTION_COLUMNS
+from budget.schema import (
+    CATEGORIES, CATEGORY_NAMES, DOCUMENT_COLUMNS, EXPENSE, INCOME, TRANSACTION_COLUMNS,
+)  # fmt: skip
 
 CONTRACT = Path(__file__).parents[1] / "docs" / "data-contract.md"
 
@@ -19,12 +21,18 @@ def test_contract_lists_the_columns_in_order():
     assert [(name.strip("`"), hebrew.split(" בש״ח")[0]) for name, hebrew in rows] == expected
 
 
-def test_contract_lists_the_categories_by_direction_and_kind():
-    documented, direction = [], None
+def test_contract_lists_the_categories_with_their_details():
+    documented, heading = [], ()
     for line in CONTRACT.read_text(encoding="utf-8").splitlines():
-        if line.startswith("## "):
-            direction = {"הכנסות": "הכנסה", "הוצאות": "הוצאה"}.get(line.split(" של ")[-1])
-        elif direction and line.startswith("- **"):
-            kind, names = line.removeprefix("- **").split(":** ")
-            documented += [(name, direction, kind) for name in names.split(", ")]
-    assert documented == [(c.name, c.direction, c.kind) for c in CATEGORIES]
+        if line.startswith("### "):
+            direction, kind = line.removeprefix("### ").split(": ")
+            heading = ({"הכנסות": INCOME, "הוצאות": EXPENSE}[direction], kind)
+        elif line.startswith("## "):
+            heading = ()
+        elif heading and line.startswith("- **"):
+            name, _, details = line.removeprefix("- **").partition("**")
+            names = tuple(details.removeprefix(": ").split(", ")) if details else ()
+            documented.append((name, *heading, names))
+    assert documented == [
+        (c.name, c.direction, c.kind, c.subcategories) for c in CATEGORIES
+    ]
