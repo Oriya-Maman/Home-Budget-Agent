@@ -2,11 +2,18 @@
 
 import streamlit as st
 
-INCOME_COLOR = "#008573"
-EXPENSE_COLOR = "#e8703a"
-INK = "#17302b"
-MUTED = "#5d706b"
-LINE = "#dfe7e4"
+INCOME_COLOR = "#eda600"
+EXPENSE_COLOR = "#b0672f"
+# Pie slices, largest first. Neighbors alternate light and dark on purpose.
+SLICE_COLORS = (
+    "#e07b1a", "#f5c842", "#b0672f", "#f7ab55", "#d2a679", "#c2560c", "#f9dc85", "#a3764d",
+)  # fmt: skip
+REST_COLOR = "#e8dccb"
+DARK_SLICES = ("#b0672f", "#c2560c", "#a3764d")  # these take white text
+INK = "#3b2a1a"
+MUTED = "#7a6652"
+LINE = "#eee1cd"
+TINT = "#fdf6e9"
 
 _CSS = """
 <style>
@@ -16,7 +23,7 @@ _CSS = """
 [data-baseweb="popover"], [data-testid="stToast"] {
   direction: rtl; text-align: right;
 }
-[data-testid="stMainBlockContainer"] { max-width: 1080px; padding-top: 4.4rem; }
+[data-testid="stMainBlockContainer"] { max-width: 1180px; padding: 4.4rem 2.5rem 3rem; }
 .st-key-screens { gap: .4rem; margin-bottom: .6rem; }
 .st-key-screens a { padding: .3rem .9rem; }
 .st-key-screens a p { font-size: 1.05rem; font-weight: 600; }
@@ -27,40 +34,64 @@ _CSS = """
 .page-title { font-size: 1.9rem; font-weight: 700; line-height: 1.2; }
 .sample { color: %(muted)s; font-size: .9rem; margin-top: .2rem; }
 
+/* The switch rounds its outer corners for left to right only. */
+.st-key-view [data-testid="stButtonGroup"] { direction: ltr; }
+.st-key-view button { min-height: 2.5rem; padding-inline: 1.1rem; }
+
 /* Category tables */
 .sheet { background: #fff; border: 1px solid %(line)s; border-radius: 14px;
   overflow-x: auto; margin-bottom: .6rem; }
-.sheet-inner { min-width: var(--min); }
 .row { display: grid; grid-template-columns: minmax(9rem, 1.7fr) repeat(var(--cols), minmax(4.6rem, 1fr));
-  align-items: center; column-gap: .75rem; padding: .62rem 1.4rem; }
-.row > .num { text-align: right; }
+  align-items: center; column-gap: .75rem; padding: .62rem 1.4rem; background: #fff; }
+.row > * { text-align: right; }
 .head { color: %(muted)s; font-size: .88rem; border-bottom: 1px solid %(line)s; }
 .head > :first-child { color: %(ink)s; font-size: 1.1rem; font-weight: 700; }
-.sheet details + details { border-top: 1px solid #edf2f0; }
+.item + .item { border-top: 1px solid %(line)s; }
+.item > .row > :first-child { padding-inline-start: 1.1rem; }
 .sheet summary { cursor: pointer; list-style: none; }
 .sheet summary::-webkit-details-marker { display: none; }
-.sheet summary:hover { background: #f5f8f7; }
-.sheet summary:focus-visible { outline: 2px solid #008573; outline-offset: -2px; }
-.sheet summary > :first-child::before { content: ""; display: inline-block;
+.sheet summary:hover .row, .part { background: %(tint)s; }
+.sheet summary:focus-visible, .sheet:focus-visible { outline: 2px solid #c2560c; outline-offset: -2px; }
+.sheet summary .row > :first-child::before { content: ""; display: inline-block;
   width: .4rem; height: .4rem; margin-inline-end: .7rem; vertical-align: .12rem;
   border-left: 1.5px solid %(muted)s; border-bottom: 1.5px solid %(muted)s;
   transform: rotate(45deg); transition: transform .15s; }
-.sheet details[open] summary > :first-child::before { transform: rotate(-45deg); }
-.strong { font-weight: 700; }
+.sheet details[open] summary .row > :first-child::before { transform: rotate(-45deg); }
+.part { padding-block: .42rem; font-size: .95rem; }
+.item > .part > :first-child { padding-inline-start: 1.9rem; }
+.strong, .c-period, .total, .grand { font-weight: 700; }
+.part .c-period, .head > :not(:first-child) { font-weight: 400; }
 .soft { color: %(muted)s; }
-.detail { background: #f5f8f7; color: %(muted)s; font-size: .95rem; padding: .8rem 2.5rem; }
-.total { font-weight: 700; border-top: 1px solid %(line)s; }
-.grand { background: #fff; border: 1px solid %(line)s; border-radius: 14px; overflow-x: auto; }
-.grand .row { font-weight: 700; font-size: 1.08rem; padding-block: .95rem; }
+.sheet:not(.year) :is(.c-average, .c-year_total) { color: %(muted)s; }
+.total { border-top: 1px solid %(line)s; }
+.grand { font-size: 1.08rem; padding-block: .95rem; }
+
+/* Twelve months side by side. On a narrow screen the table scrolls sideways
+   and the category names stay in place. */
+.year .sheet-inner { min-width: 64rem; }
+.year .row { grid-template-columns: 9.3rem repeat(12, minmax(2.9rem, 1fr)) 3.9rem 3.4rem;
+  column-gap: .35rem; padding-inline: 0 .8rem; font-size: .9rem; }
+.year .part { font-size: .86rem; }
+.year .row > :first-child { position: sticky; right: 0; background: inherit;
+  align-self: stretch; padding-inline-end: .3rem; }
+.year .head > :not(:first-child) { font-size: .82rem; }
+.year .head > :first-child, .year :is(.total, .grand) > :first-child { padding-inline-start: 1rem; }
+.year .item .row > :first-child { padding-inline-start: 1rem; }
+.year .item > .row > :first-child { padding-inline-start: 2.1rem; }
+.year .item > .part > :first-child { padding-inline-start: 2.6rem; }
+.year .row:not(.head) > .c-year_total { font-weight: 700; }
 
 @media (max-width: 640px) {
-  .sheet-inner { min-width: 0; }
-  .row { grid-template-columns: minmax(5.6rem, 1.5fr) repeat(var(--cols), minmax(2.9rem, 1fr));
+  .sheet:not(.year) .row { grid-template-columns: minmax(5.8rem, 1.5fr) repeat(var(--cols), minmax(2.9rem, 1fr));
     column-gap: .5rem; padding-inline: .8rem; font-size: .92rem; }
-  .grand .row { font-size: .95rem; }
+  [data-testid="stMainBlockContainer"] { padding-inline: 1rem; }
+  .sheet:not(.year) .item > .row > :first-child { padding-inline-start: 0; }
+  .sheet:not(.year) .item > .part > :first-child { padding-inline-start: 1rem; }
+  .year .row { grid-template-columns: 8.4rem repeat(12, minmax(2.9rem, 1fr)) 3.9rem 3.4rem; }
+  .year .sheet-inner { min-width: 60rem; }
   /* Five columns do not fit a phone, so the monthly average is left out. */
   .cols-5 { --cols: 4 !important; }
-  .cols-5 .average { display: none; }
+  .cols-5 .c-average { display: none; }
 }
 
 /* Dashboard */
@@ -88,6 +119,11 @@ _CSS = """
 .legend i { display: inline-block; width: .7rem; height: .7rem; border-radius: 3px; margin-inline-end: .4rem; }
 /* Vega draws its own right-to-left layout, so the canvas itself stays LTR. */
 [data-testid="stVegaLiteChart"] { direction: ltr; }
+.slices { display: grid; gap: .15rem; }
+.slices > div { display: grid; grid-template-columns: 1rem 1fr 4.5rem 3rem; align-items: center;
+  column-gap: .7rem; padding: .38rem 0; }
+.slices i { width: 1rem; height: 1rem; border-radius: 4px; }
+.slices .num { text-align: right; }
 [class*="st-key-chart-"] { background: #fff; border-radius: 14px; }
 
 /* Agent panel */
@@ -101,7 +137,7 @@ _CSS = """
 [data-testid="stExpandSidebarButton"]::after { content: "פתיחת הסוכן";
   font-size: .95rem; font-weight: 600; margin-left: .35rem; white-space: nowrap; }
 </style>
-""" % {"ink": INK, "muted": MUTED, "line": LINE}
+""" % {"ink": INK, "muted": MUTED, "line": LINE, "tint": TINT}
 
 
 def apply_theme() -> None:

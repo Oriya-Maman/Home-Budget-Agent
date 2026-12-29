@@ -14,11 +14,19 @@ def app():
 
 
 @pytest.mark.parametrize("screen", ["dashboard", "expenses", "income"])
-@pytest.mark.parametrize("month", [0, 8])
-def test_every_screen_opens(app, screen, month):
+@pytest.mark.parametrize("view", ["חודש", "שנה"])
+def test_every_screen_opens(app, screen, view):
     app.switch_page(f"screens/{screen}.py").run()
-    app.selectbox(key="month").set_value(month).run()
+    app.selectbox(key="month").set_value(8).run()
+    app.segmented_control(key="view").set_value(view).run()
     assert not app.exception
+
+
+def test_the_chosen_month_survives_the_yearly_view(app):
+    app.selectbox(key="month").set_value(8).run()
+    app.segmented_control(key="view").set_value("שנה").run()
+    app.segmented_control(key="view").set_value("חודש").run()
+    assert app.selectbox(key="month").value == 8
 
 
 def test_example_question_gets_a_clear_reply_and_new_chat_clears_it(app):

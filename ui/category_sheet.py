@@ -6,50 +6,70 @@ import pandas as pd
 import streamlit as st
 
 from budget.schema import KINDS
-from ui.format import number
+from ui.format import MONTHS, number
 
 # Column in the figures table -> heading on the screen.
-Columns = dict[str, str]
+Columns = dict[str | int, str]
+
+SUMMARY_COLUMNS: Columns = {"average": "ממוצע חודשי", "year_total": "סה״כ שנתי"}
+YEAR_COLUMNS: Columns = {
+    **{month: name for month, name in enumerate(MONTHS, start=1)},
+    "year_total": "סה״כ",
+    "average": "ממוצע",
+}
 
 
-def _cells(row: pd.Series, columns: Columns) -> str:
-    return "".join(
-        f'<span class="num {key if key == "average" else ""} {"soft" if key in ("average", "year_total") else "strong"}">'
-        f"{number(row[key])}</span>"
-        for key in columns
+def _line(name: str, row: pd.Series, columns: Columns, css: str = "") -> str:
+    cells = "".join(
+        f'<span class="num c-{key}">{number(row[key])}</span>' for key in columns
     )
+    return f'<div class="row {css}"><span>{escape(name)}</span>{cells}</div>'
+
+
+def _category(rows: pd.DataFrame, columns: Columns) -> str:
+    """A category's row. When it has parts, clicking it opens them."""
+    whole, parts = rows.iloc[0], rows.iloc[1:]
+    line = _line(whole["label"], whole, columns)
+    if parts.empty:
+        return f'<div class="item">{line}</div>'
+    inner = "".join(
+        _line(part["detail"], part, columns, "part") for _, part in parts.iterrows()
+    )
+    return f'<details class="item"><summary>{line}</summary>{inner}</details>'
 
 
 def _group(kind: str, rows: pd.DataFrame, columns: Columns) -> str:
     heads = "".join(
-        f'<span class="{"average" if key == "average" else ""}">{escape(title)}</span>'
-        for key, title in columns.items()
+        f'<span class="c-{key}">{escape(title)}</span>' for key, title in columns.items()
     )
     body = "".join(
-        f'<details><summary class="row"><span>{escape(row["label"])}</span>'
-        f"{_cells(row, columns)}</summary>"
-        '<div class="detail">התנועות של הקטגוריה יופיעו כאן כשיתווספו הנתונים.</div>'
-        "</details>"
-        for _, row in rows.iterrows()
+        _category(category, columns)
+        for _, category in rows.groupby("category", sort=False)
     )
-    total = _cells(rows[list(columns)].sum(), columns)
+    total = rows.loc[rows["detail"] == "", list(columns)].sum()
     return (
         f'<div class="row head"><span>{escape(kind)}</span>{heads}</div>{body}'
-        f'<div class="row total"><span>סה״כ {escape(kind)}</span>{total}</div>'
+        + _line(f"סה״כ {kind}", total, columns, "total")
     )
 
 
 def show_category_sheet(table: pd.DataFrame, columns: Columns, total_label: str) -> None:
     """One card per kind (cash-flow, non-cash-flow) and a grand total."""
-    size = f"--cols: {len(columns)}; --min: {10 + 5.2 * len(columns):.0f}rem"
-    cards = "".join(
-        f'<div class="sheet cols-{len(columns)}" style="{size}"><div class="sheet-inner">'
-        f"{_group(kind, table[table['kind'] == kind], columns)}</div></div>"
+    year_view = columns is YEAR_COLUMNS
+    css = "sheet year" if year_view else f"sheet cols-{len(columns)}"
+    size = f"--cols: {len(columns)}"
+
+    def card(content: str) -> str:
+        return (
+            f'<div class="{css}" style="{size}" tabindex="0">'
+            f'<div class="sheet-inner">{content}</div></div>'
+        )
+
+    cards = [
+        card(_group(kind, table[table["kind"] == kind], columns))
         for kind in KINDS
         if (table["kind"] == kind).any()
-    )
-    total = _cells(table[list(columns)].sum(), columns)
-    st.html(
-        f'{cards}<div class="grand cols-{len(columns)}" style="{size}"><div class="sheet-inner row">'
-        f"<span>{escape(total_label)}</span>{total}</div></div>"
-    )
+    ]
+    total = table.loc[table["detail"] == "", list(columns)].sum()
+    cards.append(card(_line(total_label, total, columns, "grand")))
+    st.html("".join(cards))

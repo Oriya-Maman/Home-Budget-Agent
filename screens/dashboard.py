@@ -2,8 +2,8 @@ import streamlit as st
 
 from budget import figures
 from budget.figures import Balance
-from ui.charts import expense_share_chart, income_expense_chart
-from ui.format import shekels
+from ui.charts import expense_pie, income_expense_chart, slice_colors
+from ui.format import number, shekels
 from ui.theme import EXPENSE_COLOR, INCOME_COLOR
 
 totals, period = st.session_state.totals, st.session_state.period
@@ -29,7 +29,7 @@ tiles = (
     ("ממוצע הכנסה חודשי", year.average_income),
     ("ממוצע הוצאה חודשי", year.average_expense),
     (f"הוצאות לא תזרימיות ב־{period.year}", year.non_cash_flow_expense),
-    ("להפריש לזה בכל חודש", year.monthly_set_aside),
+    ("חיסכון חודשי להוצאות גדולות", year.monthly_set_aside),
 )
 
 st.html(
@@ -62,9 +62,20 @@ with st.container(border=True, key="chart-months"):
     by_month = figures.income_and_expense_by_month(totals, period.year)
     st.altair_chart(income_expense_chart(by_month, period.month), theme=None)
 
-with st.container(border=True, key="chart-shares"):
+with st.container(border=True, key="chart-slices"):
     st.html(
-        f'<div class="chart-title">אחוז מכלל ההוצאות לפי קטגוריה, {period.name}</div>'
+        f'<div class="chart-title">חלוקת ההוצאות, {period.name}</div>'
     )
-    shares = figures.expense_shares(totals, period.year, period.month)
-    st.altair_chart(expense_share_chart(shares), theme=None)
+    slices = figures.expense_slices(totals, period.year, period.month)
+    names, pie = st.columns(2, vertical_alignment="center")
+    pie.altair_chart(expense_pie(slices), theme=None)
+    names.html(
+        '<div class="slices">'
+        + "".join(
+            f'<div><i style="background:{color}"></i><span>{row.name}</span>'
+            f'<span class="num">{number(row.amount)}</span>'
+            f'<span class="num strong">{row.share:.0%}</span></div>'
+            for color, row in zip(slice_colors(slices), slices.itertuples(index=False))
+        )
+        + "</div>"
+    )

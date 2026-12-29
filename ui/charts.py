@@ -3,9 +3,12 @@
 import altair as alt
 import pandas as pd
 
+from budget.figures import REST
 from budget.schema import EXPENSE, INCOME
 from ui.format import MONTHS, shekels
-from ui.theme import EXPENSE_COLOR, INCOME_COLOR, INK, LINE, MUTED
+from ui.theme import (
+    DARK_SLICES, EXPENSE_COLOR, INCOME_COLOR, INK, LINE, MUTED, REST_COLOR, SLICE_COLORS,
+)  # fmt: skip
 
 
 def _style(chart: alt.LayerChart | alt.Chart) -> alt.LayerChart | alt.Chart:
@@ -19,31 +22,42 @@ def _style(chart: alt.LayerChart | alt.Chart) -> alt.LayerChart | alt.Chart:
     )
 
 
-def expense_share_chart(shares: pd.DataFrame) -> alt.LayerChart:
-    data = shares.assign(
-        percent=[f"{share:.1%}" for share in shares["share"]],
-        amount=[shekels(amount) for amount in shares["period"]],
+def slice_colors(slices: pd.DataFrame) -> list[str]:
+    """One color per slice, largest first. "The rest" is always the same one."""
+    colors = list(SLICE_COLORS[: len(slices)])
+    if len(slices) and slices["name"].iloc[-1] == REST:
+        colors[-1] = REST_COLOR
+    return colors
+
+
+def expense_pie(slices: pd.DataFrame) -> alt.LayerChart:
+    """The names are in the list beside the pie, in the same order."""
+    colors = slice_colors(slices)
+    data = slices.assign(
+        order=range(len(slices)),
+        color=colors,
+        ink=["#ffffff" if color in DARK_SLICES else INK for color in colors],
+        # A thin slice has no room for text. Its share is in the list.
+        text=[f"{share:.0%}" if share >= 0.045 else "" for share in slices["share"]],
+        percent=[f"{share:.1%}" for share in slices["share"]],
+        money=[shekels(amount) for amount in slices["amount"]],
     )
     base = alt.Chart(data).encode(
-        y=alt.Y("category:N", sort=None, axis=alt.Axis(orient="right", labelLimit=170)),
-        x=alt.X(
-            "share:Q",
-            axis=None,
-            scale=alt.Scale(reverse=True, domain=[0, float(shares["share"].max()) * 1.12]),
-        ),
+        theta=alt.Theta("amount:Q", stack=True),
+        order=alt.Order("order:Q"),
         tooltip=[
-            alt.Tooltip("category:N", title="קטגוריה"),
-            alt.Tooltip("amount:N", title="סכום"),
+            alt.Tooltip("members:N", title="קטגוריה"),
+            alt.Tooltip("money:N", title="סכום"),
             alt.Tooltip("percent:N", title="מכלל ההוצאות"),
         ],
     )
-    bars = base.mark_bar(
-        color=EXPENSE_COLOR, size=16, cornerRadiusTopLeft=4, cornerRadiusBottomLeft=4
+    pie = base.mark_arc(outerRadius=145, stroke="#ffffff", strokeWidth=2).encode(
+        color=alt.Color("color:N", scale=None)
     )
-    labels = base.mark_text(align="right", dx=-6, color=INK, fontSize=14).encode(
-        text="percent:N"
+    labels = base.mark_text(radius=112, fontSize=14).encode(
+        text="text:N", color=alt.Color("ink:N", scale=None)
     )
-    return _style((bars + labels).properties(height=alt.Step(30)))
+    return _style((pie + labels).properties(height=310))
 
 
 def income_expense_chart(by_month: pd.DataFrame, chosen_month: int | None) -> alt.Chart:

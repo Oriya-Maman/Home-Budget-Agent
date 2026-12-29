@@ -1,11 +1,11 @@
 [theme]
 base = "light"
 font = "Assistant:https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap, sans-serif"
-primaryColor = "#008573"
-backgroundColor = "#f5f8f7"
+primaryColor = "#c2560c"
+backgroundColor = "#fdf8ef"
 secondaryBackgroundColor = "#ffffff"
-textColor = "#17302b"
-borderColor = "#dfe7e4"
+textColor = "#3b2a1a"
+borderColor = "#eee1cd"
 baseRadius = "0.6rem"
 showWidgetBorder = true
 
