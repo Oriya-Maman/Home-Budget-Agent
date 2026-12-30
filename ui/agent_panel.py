@@ -8,6 +8,7 @@ import streamlit as st
 from agent.runner import AgentError, AgentReply, ask
 from budget.config import load_model_settings
 from budget.review import choose_category, choose_kind, suggest_category
+from budget.saved import Change, SaveError, commit, month_key
 from budget.schema import CATEGORIES, EXPENSE
 from ui.format import money
 from ui.icons import icon
@@ -28,13 +29,17 @@ def _set_question(question: str) -> None:
     st.session_state.question = question
 
 
-def _decide(transaction_id: str, decision: dict[str, str]) -> None:
-    st.session_state.decisions[transaction_id] = decision
-    st.session_state.message = "עודכן עד שסוגרים את הדף. השמירה לקובץ תתווסף עם הכלים."
+def _decide(row: pd.Series, decision: dict[str, str]) -> None:
+    month = month_key(row["year"], row["month"])
+    try:
+        commit(Change(decisions={row["id"]: decision}, reopens=month))
+        st.session_state.message = "נשמר"
+    except SaveError as error:
+        st.session_state.message = str(error)
 
 
-def _approve_category(transaction_id: str, picker: str) -> None:
-    _decide(transaction_id, choose_category(*st.session_state[picker]))
+def _approve_category(row: pd.Series, picker: str) -> None:
+    _decide(row, choose_category(*st.session_state[picker]))
 
 
 def _later(transaction_id: str) -> None:
@@ -66,11 +71,11 @@ def _show_review(waiting: pd.DataFrame) -> None:
             answers = st.container(horizontal=True, key="answers")
             answers.button(
                 "אשר", type="primary", width="stretch", key="approve",
-                on_click=_decide, args=(row["id"], choose_kind(one_off=True)),
+                on_click=_decide, args=(row, choose_kind(one_off=True)),
             )  # fmt: skip
             answers.button(
                 "לא", width="stretch", key="reject",
-                on_click=_decide, args=(row["id"], choose_kind(one_off=False)),
+                on_click=_decide, args=(row, choose_kind(one_off=False)),
             )  # fmt: skip
             return
         options = [
@@ -89,7 +94,7 @@ def _show_review(waiting: pd.DataFrame) -> None:
         answers = st.container(horizontal=True, key="answers")
         answers.button(
             "אשר", type="primary", width="stretch", key="approve", disabled=chosen is None,
-            on_click=_approve_category, args=(row["id"], picker),
+            on_click=_approve_category, args=(row, picker),
         )  # fmt: skip
         answers.button(
             "אחר כך", width="stretch", key="later", on_click=_later, args=(row["id"],)
