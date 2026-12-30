@@ -39,7 +39,12 @@ agent lives in the collapsible side panel (`ui/agent_panel.py`).
 - `budget/transactions.py` reads the files in `data/`. The screens and the tools
   both start from `load_transactions()`.
 - `budget/review.py` finds what waits for the user and applies what she approved.
-  Approvals live in the session only. The save tool should write them to a file.
+  `budget/issues.py` holds the rest of the checks.
+- `budget/saved.py`: `commit()` is the only function that writes, to `saved/`.
+  Only a click on "אשר" may call it, never the model.
+- `tools/__init__.py`: the agent sends `schemas()` to the model and calls
+  `run_tool()`. A result with a `change` must wait for "אשר" and then `commit()`.
+- Tool results are shown to the user, so they never contain transaction ids.
 - `agent/runner.py`: the panel calls `ask()`. Keep its signature and return type.
 
 ## Commands

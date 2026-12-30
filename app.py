@@ -3,6 +3,7 @@
 import streamlit as st
 
 from budget.review import apply_decisions, waiting_for_review
+from budget.saved import load_saved
 from budget.transactions import load_transactions, monthly_totals
 from ui.agent_panel import open_agent_panel, show_agent_panel
 from ui.breakdown import show_breakdown
@@ -18,7 +19,7 @@ st.set_page_config(
 apply_theme()
 
 state = st.session_state
-for name, empty in {"decisions": {}, "put_off": [], "chat": [], "breakdown": None}.items():
+for name, empty in {"put_off": [], "chat": [], "breakdown": None}.items():
     state.setdefault(name, empty)
 
 pages = {
@@ -28,7 +29,7 @@ pages = {
 }
 page = st.navigation(list(pages.values()), position="hidden")
 
-state.transactions = apply_decisions(st.cache_data(load_transactions)(), state.decisions)
+state.transactions = apply_decisions(st.cache_data(load_transactions)(), load_saved().decisions)
 state.totals = monthly_totals(state.transactions)
 
 # Streamlit's own menu moves into the side panel on phones, so the links to the

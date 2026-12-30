@@ -45,6 +45,9 @@ def test_approving_a_transaction_shortens_the_review_list(app):
     app.button(key="approve").click().run()
     assert not app.exception
     assert len(app.session_state.waiting) == waiting - 1
+    # It is saved: whoever opens the app next sees it too.
+    again = AppTest.from_file(APP, default_timeout=30).run()
+    assert len(again.session_state.waiting) == waiting - 1
 
 
 def test_no_transaction_id_on_the_screens(app):

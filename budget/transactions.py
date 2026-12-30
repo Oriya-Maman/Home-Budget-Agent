@@ -27,6 +27,13 @@ def load_transactions() -> pd.DataFrame:
     return with_values(rows)
 
 
+def load_documents() -> pd.DataFrame:
+    """Payslips and rent bills. They are compared with the bank, never counted."""
+    rows = pd.read_csv(DATA / "documents.csv", encoding="utf-8-sig", parse_dates=["date"])
+    rows["details"] = rows["details"].fillna("").astype(str)
+    return rows.assign(year=rows["date"].dt.year, month=rows["date"].dt.month)
+
+
 def with_values(rows: pd.DataFrame) -> pd.DataFrame:
     """Fill direction and value from the category. Call again after it changes."""
     direction = [
