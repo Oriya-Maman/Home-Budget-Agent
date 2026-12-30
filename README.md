@@ -36,8 +36,10 @@ streamlit run app.py
 ```toml
 LLM_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 LLM_API_KEY = "..."
-LLM_MODELS = "gemini-3.8-flash,gemini-3.5-flash-lite"
+LLM_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
 ```
+
+המודל הראשון ברשימה הוא זה שנבחר כשהאתר נפתח.
 
 אפשר לעבור לספק אחר שתואם ל־OpenAI בלי לשנות קוד, רק את שלושת הערכים.
 

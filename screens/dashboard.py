@@ -20,7 +20,8 @@ year = figures.year_figures(totals, period.year)
 
 show_header(
     "יתרה שנתית" if period.month is None else "יתרה חודשית",
-    balance.total, "piggy-bank", ("יתרה שוטפת", current.total),
+    balance.total, "piggy-bank",
+    ("יתרה שוטפת", current.total, "הכנסות שוטפות פחות הוצאות שוטפות"),
 )  # fmt: skip
 
 cards = (

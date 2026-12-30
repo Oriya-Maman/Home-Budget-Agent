@@ -148,6 +148,12 @@ def test_the_supermarket_size_rule_wins_over_what_the_model_sent():
     assert "השלמות" in result.data["אחרי"]
 
 
+@pytest.mark.parametrize("sent", [{"subcategory": "ציוד לימודי"}, {"category": "ציוד לימודי"}])
+def test_a_sub_category_alone_is_enough_when_only_one_category_has_it(sent):
+    row = {"action": "קביעת קטגוריה", "date": "2026-12-01", "amount": 129}
+    assert run_tool("save", row | sent).data["אחרי"].startswith("לימודים, ציוד לימודי")
+
+
 def test_no_ids_in_anything_the_tools_return():
     data = load_data()
     ids = {*data.transactions["id"], *data.documents["id"]}
@@ -162,3 +168,21 @@ def test_no_ids_in_anything_the_tools_return():
         result = run_tool(name, arguments, data)
         shown = json.dumps(result.data, ensure_ascii=False) + result.table.to_csv()
         assert not any(id_ in shown for id_ in ids)
+
+
+def test_the_newest_come_first_and_the_answer_says_that_some_are_missing():
+    data = run_tool("list_transactions", {"source": "ביט/פייבוקס", "limit": 5}).data
+    dates = [row["תאריך"] for row in data["תנועות"]]
+    assert dates == sorted(dates, reverse=True) and dates[0].startswith("2026-12")
+    assert "5 האחרונות מתוך 48" in data["הערה"]
+    assert data["תנועות בלי קטגוריה"] == 4
+
+
+def test_the_parts_are_added_up_by_the_tool():
+    for month in range(1, 13):
+        parts = run_tool("list_transactions", {"month": month, "category": "סופר"}).data["סכום לפי פירוט"]
+        whole = run_tool("summarize", {"month": month, "category": "סופר"}).data
+        assert {name.split(", ")[1]: amount for name, amount in parts.items()} == whole["פירוט בתקופה"]
+    # One part, or too many, is not worth listing.
+    assert "סכום לפי פירוט" not in run_tool("list_transactions", {"subcategory": "חשמל"}).data
+    assert "סכום לפי פירוט" not in run_tool("list_transactions", {}).data
