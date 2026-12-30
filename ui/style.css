@@ -1,0 +1,205 @@
+/* Right to left. The page frame stays left to right so that Streamlit's own
+   open/close animation of the side panel keeps working. */
+[data-testid="stMain"], [data-testid="stSidebarContent"], [data-testid="stDialog"],
+[data-baseweb="popover"], [data-testid="stToast"] { direction: rtl; text-align: right; }
+[data-testid="stMainBlockContainer"] { max-width: 1240px; padding: 1.4rem 2.5rem 7rem; }
+[data-testid="stHeader"] { background: none; height: 0; min-height: 0; }
+.num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.strong { font-weight: 700; }
+.soft, .label { color: #85594A; }
+.icon { width: 1em; height: 1em; display: block; flex: none; }
+.stHtml h1, .stHtml h2, .stHtml h3 { padding: 0; margin: 0; letter-spacing: 0; }
+
+/* Links to the screens, and the month picker */
+.st-key-top { justify-content: space-between; align-items: center; gap: .8rem; }
+.st-key-screens { background: #fff; border-radius: 99px; padding: .35rem; gap: .35rem;
+  flex-wrap: nowrap; box-shadow: 0 2px 10px #7a3a1012; }
+.st-key-screens a { border-radius: 99px; padding: .55rem 1.2rem; gap: .5rem; }
+.st-key-screens a p { font-size: 1rem; font-weight: 500; }
+.st-key-screens a::before { content: ""; width: 1.4rem; height: 1.4rem; background-size: cover; flex: none; }
+.st-key-period { gap: .6rem; flex-wrap: nowrap; align-items: center; }
+/* The switch rounds its outer corners for left to right only. */
+.st-key-view [data-testid="stButtonGroup"] { direction: ltr; }
+.st-key-view [data-testid="stButtonGroup"] > div:last-child { background: #fff; border-radius: 99px;
+  padding: .3rem; gap: 0; box-shadow: 0 2px 10px #7a3a1012; flex-wrap: nowrap; }
+.st-key-view button { border: 0 !important; border-radius: 99px !important; min-height: 2.35rem;
+  padding-inline: 1.1rem; background: none; box-shadow: none; }
+.st-key-view button:is([aria-checked="true"], [aria-pressed="true"]) { background: #FFE3CF !important; color: #A83D10; }
+.st-key-period .stSelectbox > div:last-child > div { background: #fff; border-radius: 99px;
+  min-height: 2.95rem; padding-inline: .5rem; box-shadow: 0 2px 10px #7a3a1012; }
+.st-key-period .stSelectbox input { font-weight: 500; }
+
+/* The yellow header */
+.st-key-header { background: #FFD257; border-radius: 2rem; padding: 1.7rem 2.5rem; min-height: 12.2rem;
+  position: relative; overflow: hidden; gap: .5rem; justify-content: center; }
+.st-key-header::before { content: ""; position: absolute; left: -60px; top: -90px; width: 380px;
+  height: 380px; border-radius: 50%; background: #FFC233; }
+.header-text { position: relative; }
+.header-text h1 { font-size: 1.25rem; font-weight: 500; line-height: 1.35; }
+.header-text .big { display: block; width: fit-content; font-size: 4.1rem; font-weight: 700;
+  line-height: 1.1; letter-spacing: -.02em; }
+.notes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.note { background: #fff9; border-radius: 99px; padding: .4rem 1.1rem; margin-top: .6rem; font-weight: 500; }
+.picture { position: absolute; left: 3.6rem; top: 50%; transform: translateY(-50%); font-size: 8.5rem; }
+.st-key-header > :first-child, .st-key-header > :first-child > div { position: static; }
+.st-key-to-review button { background: #fff; color: #A83D10; border-radius: 99px; min-height: 2.3rem; padding: .3rem 1.1rem; }
+
+/* Category squares */
+.section { display: flex; justify-content: space-between; align-items: baseline; margin: .7rem .25rem 0;
+  font-size: 1.35rem; font-weight: 600; }
+.section h2 { font-size: 1.35rem; font-weight: 600; }
+[class*="st-key-squares-"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 1rem; }
+[class*="st-key-squares-"] > div { width: auto; height: 100%; }
+[class*="st-key-square-"] { border-radius: 1.6rem; padding: 1rem .6rem .9rem; min-height: 13rem; height: 100%;
+  align-items: center; justify-content: space-between; gap: .4rem; }
+[class*="st-key-square-"] > div { width: 100%; }
+.square { text-align: center; line-height: 1.3; }
+.square .icon { font-size: 3.6rem; margin: 0 auto .6rem; }
+.square .name { font-size: 1.06rem; font-weight: 500; }
+.square .amount { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+.square .per-month { font-size: .9rem; color: #6b4030; }
+.empty { opacity: .5; }
+[class*="st-key-details-"], [class*="st-key-details-"] .stButton { width: auto !important; margin: 0 auto; }
+[class*="st-key-details-"] button { background: #fff; color: #A83D10; border-radius: 99px; min-height: 2.4rem; padding: .3rem 1.6rem; }
+[class*="st-key-details-"] button:hover { background: #4A1D14; color: #fff; }
+
+/* White cards: the partners, the averages and the charts */
+.card { background: #fff; border-radius: 1.6rem; padding: 1.2rem 1.5rem; box-shadow: 0 2px 14px #7a3a100f; }
+.card .amount { display: block; width: fit-content; font-size: 1.65rem; font-weight: 700; line-height: 1.25; }
+.partners { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.partners .card { display: flex; align-items: center; gap: 1.1rem; }
+.partners .icon { font-size: 3.6rem; }
+.partners .amount { font-size: 1.9rem; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.cards .icon { font-size: 2.5rem; margin-bottom: .4rem; }
+[class*="st-key-chart-"] { background: #fff; border-radius: 1.6rem; padding: 1.3rem 1.6rem; box-shadow: 0 2px 14px #7a3a100f; }
+.chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .2rem 1rem; }
+.chart-head h2 { font-size: 1.2rem; font-weight: 600; }
+.legend { display: flex; gap: 1rem; }
+.legend i { display: inline-block; width: .75rem; height: .75rem; border-radius: 4px; margin-inline-end: .45rem; }
+/* Vega draws its own right-to-left layout, so the canvas itself stays LTR. */
+[data-testid="stVegaLiteChart"] { direction: ltr; }
+.slices > div { display: flex; align-items: center; gap: .75rem; padding: .4rem 0; border-bottom: 1px solid #FAF1DD; }
+.slices i { width: 1rem; height: 1rem; border-radius: 5px; flex: none; }
+.slices .icon { font-size: 1.7rem; }
+.slices .share { margin-right: auto; color: #85594A; }
+.slices .strong { width: 4.6rem; font-weight: 600; text-align: left; }
+
+/* The yearly table. On a narrow screen it scrolls sideways and the category
+   names stay in place. */
+.st-key-year-table { background: #fff; border-radius: 99px; padding: .6rem 1.4rem; width: fit-content !important;
+  margin: .6rem auto 0; box-shadow: 0 2px 10px #7a3a1012; }
+.year-table { overflow-x: auto; background: #fff; border-radius: 1.4rem; }
+.year-table table { border-collapse: collapse; width: 100%; font-size: .88rem; margin: 0; }
+.year-table :is(th, td) { padding: .55rem .65rem; border: 0; border-bottom: 1px solid #FAF1DD; text-align: left; font-weight: 400; }
+.year-table thead th { color: #85594A; }
+.year-table th:first-child { position: sticky; right: 0; background: #fff; text-align: right; font-weight: 500; white-space: nowrap; }
+.year-table .sum :is(th, td) { background: #FFF1C9; font-weight: 700; }
+.year-table td:nth-last-child(-n+2) { font-weight: 600; }
+
+/* The window that opens from a square */
+[data-testid="stDialog"] [role="dialog"] { background: #FFF9EA; border-radius: 2rem; overflow: hidden auto; }
+[data-testid="stDialog"] { background: #4a1d1499; }
+/* The name is already in the colored part. The heading stays for screen readers. */
+[role="dialog"] > h2 { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+[role="dialog"] > div { padding: 0 0 1.5rem; }
+[role="dialog"] > button { background: #fff; border-radius: 50%; width: 2.7rem; height: 2.7rem; right: auto; left: 1.4rem;
+  top: 1.4rem; display: grid; place-items: center; z-index: 2; }
+.parts { padding: 0 1.6rem; }
+.window-head { display: flex; align-items: center; gap: 1.2rem; padding: 1.4rem 1.9rem; }
+.window-head .icon { font-size: 5rem; }
+.window-head h3 { font-size: 1.25rem; font-weight: 500; }
+.window-head .amount { font-size: 2.5rem; font-weight: 700; line-height: 1.1; }
+.part { background: #fff; border-radius: 1.1rem; padding: 0 1.1rem; margin-bottom: .6rem; }
+.part summary { display: flex; align-items: center; gap: .75rem; padding: .6rem 0; cursor: pointer;
+  list-style: none; font-size: 1.05rem; font-weight: 500; }
+.part summary::-webkit-details-marker { display: none; }
+.part summary .icon { font-size: 2rem; }
+.part summary .num { margin-right: auto; font-weight: 700; font-size: 1.2rem; }
+.part summary::after { content: ""; width: .5rem; height: .5rem; border: solid #E8622A; border-width: 0 0 2px 2px;
+  transform: rotate(45deg); transition: transform .15s; margin-inline: .3rem; }
+.part[open] summary::after { transform: rotate(-45deg); }
+.part[open] .lines { border-top: 1px solid #F3E3C0; }
+.lines { padding: .3rem 0 .6rem; }
+.lines > div { display: flex; gap: .9rem; padding: .35rem 1.6rem; font-size: .95rem; }
+.lines .when { min-width: 2.8rem; color: #85594A; }
+.lines > div > .num:last-child { margin-right: auto; }
+.st-key-window-year { background: #fff; border-radius: 1.1rem; padding: 1rem 1.1rem .4rem; width: calc(100% - 3.2rem) !important; margin: 0 auto; }
+.year-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; color: #85594A; }
+.year-line .strong { color: #4A1D14; }
+
+/* The agent's panel, and the button that opens it */
+[data-testid="stSidebar"] { background: #fff; border-right: 1px solid #F3E3C0; }
+[data-testid^="stChatMessageAvatar"] { display: none; }
+[data-testid="stChatMessage"] { background: #FFF9EA; border-radius: 1.1rem; padding: .7rem 1rem; }
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) { background: #4A1D14; }
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) p { color: #fff; }
+.st-key-agent-head { justify-content: space-between; }
+.agent-title { display: flex; align-items: center; gap: .6rem; font-size: 1.4rem; font-weight: 600; }
+.agent-title .icon { font-size: 2.4rem; }
+.st-key-review { background: #FFF1C9; border-radius: 1.4rem; padding: 1rem; gap: .6rem; }
+.review-item { font-size: 1.06rem; font-weight: 500; overflow-wrap: anywhere; }
+[data-testid="stSidebar"] .stButton button { border-radius: 99px; }
+.st-key-review button[kind="secondary"] { background: #fff; }
+[class*="st-key-example-"] button { justify-content: flex-start; text-align: right; border: 1.5px solid #F3E3C0; }
+[class*="st-key-example-"] button > div { justify-content: flex-start; }
+/* Streamlit measures this field while the panel is still closed, and then keeps
+   it far too tall. This lets the text itself set the height. */
+[data-testid="stSidebar"] [data-testid="stChatInput"] textarea { direction: rtl; field-sizing: content;
+  height: auto !important; max-height: 9rem; }
+[data-testid="stChatInput"] > div { background: #FFF9EA; border-radius: 1.4rem; }
+[data-testid="stExpandSidebarButton"] { position: fixed; left: 1.8rem; bottom: 1.8rem; width: auto; height: auto;
+  background: #4A1D14 !important; color: #fff; border-radius: 99px; padding: .75rem 1.4rem; display: flex;
+  align-items: center; gap: .6rem; box-shadow: 0 8px 24px #4a1d1440; z-index: 100; }
+[data-testid="stExpandSidebarButton"]::before { content: ""; width: 1.8rem; height: 1.8rem; background-size: cover; order: 2; }
+[data-testid="stExpandSidebarButton"] > :last-child { font-size: 0; width: auto; height: auto; display: flex; align-items: center; gap: .6rem; order: 1; }
+[data-testid="stExpandSidebarButton"] > :last-child > * { display: none; }
+[data-testid="stExpandSidebarButton"] > :last-child::before { content: "הסוכן"; order: 2; font: 600 1.1rem Rubik, sans-serif; color: #fff; }
+[data-testid="stExpandSidebarButton"] > :last-child::after { order: 1; background: #C94A14; color: #fff; border-radius: 99px;
+  font: 600 .8rem Rubik, sans-serif; padding: .2rem .45rem; min-width: 1.4rem; text-align: center; }
+
+/* Phones: the links move to a bar at the bottom, like in an app */
+@media (max-width: 700px) {
+  [data-testid="stMainBlockContainer"] { padding: 1rem 1rem 7.5rem; }
+  .st-key-screens { position: fixed; bottom: 0; left: 0; right: 0; width: 100% !important; z-index: 90;
+    border-radius: 1.6rem 1.6rem 0 0; padding: .5rem .5rem 1rem 5.6rem; justify-content: space-around;
+    box-shadow: 0 -4px 20px #7a3a101f; }
+  .st-key-screens a { flex-direction: column; gap: .1rem; padding: .45rem .9rem; border-radius: 1.1rem; }
+  .st-key-screens a p { font-size: .82rem; }
+  .st-key-screens a::before { width: 1.7rem; height: 1.7rem; }
+  [data-testid="stExpandSidebarButton"] { left: .8rem; bottom: 1rem; background: none !important; box-shadow: none;
+    flex-direction: column; gap: .1rem; padding: .45rem .6rem; }
+  [data-testid="stExpandSidebarButton"]::before { width: 1.7rem; height: 1.7rem; order: 0; }
+  [data-testid="stExpandSidebarButton"] > :last-child::before { font-size: .82rem; font-weight: 500; color: #4A1D14; }
+  [data-testid="stExpandSidebarButton"] > :last-child::after { position: absolute; top: 0; left: 0; }
+  .st-key-top > div:last-child, .st-key-period { width: 100% !important; justify-content: space-between; }
+  .st-key-header { padding: 1.2rem 1.4rem; min-height: 8.8rem; border-radius: 1.75rem; }
+  .st-key-header::before { width: 220px; height: 220px; top: -40px; left: -50px; }
+  .header-text h1 { font-size: 1.06rem; }
+  .header-text .big { font-size: 2.75rem; }
+  .picture { font-size: 4.6rem; left: 1.2rem; }
+  .note { font-size: .9rem; }
+  [class*="st-key-squares-"] { grid-template-columns: 1fr 1fr; gap: .75rem; }
+  [class*="st-key-square-"] { min-height: 11.2rem; border-radius: 1.5rem; }
+  .square .icon { font-size: 3.1rem; margin-bottom: .4rem; }
+  .square .name { font-size: 1rem; }
+  .square .amount { font-size: 1.45rem; }
+  .partners { gap: .75rem; }
+  .partners .card { padding: .9rem .8rem; gap: .5rem; }
+  .partners .icon { font-size: 2.3rem; }
+  .partners .amount { font-size: 1.15rem; }
+  .cards { gap: .6rem; }
+  .cards .card { padding: .75rem .65rem; border-radius: 1.25rem; }
+  .cards .icon { font-size: 2rem; }
+  .cards .label { font-size: .82rem; }
+  .cards .amount { font-size: 1.18rem; }
+  [class*="st-key-chart-"] { padding: 1.1rem 1rem; }
+  .window-head { padding: 1.1rem 1.2rem; gap: .8rem; }
+  .window-head .icon { font-size: 3.8rem; }
+  .window-head .amount { font-size: 2rem; }
+  .part { padding-inline: .9rem; }
+  .parts { padding: 0 .9rem; }
+  .st-key-window-year { width: calc(100% - 1.8rem) !important; }
+  [data-testid="stDialog"] { align-items: flex-end; padding-bottom: 0; }
+  .lines > div { padding-inline: .2rem; }
+}

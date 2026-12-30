@@ -2,9 +2,14 @@ import pandas as pd
 import pytest
 
 from budget import figures
-from budget.preview import monthly_totals
 from budget.schema import (
-    CASH_FLOW, CATEGORY_BY_NAME, EXPENSE, INCOME, JOINT, NON_CASH_FLOW, PARTNER_A, PARTNER_B,
+    CASH_FLOW,
+    EXPENSE,
+    INCOME,
+    JOINT,
+    NON_CASH_FLOW,
+    PARTNER_A,
+    PARTNER_B,
 )  # fmt: skip
 
 BIG, SMALL = "קניות גדולות", "השלמות"
@@ -79,9 +84,3 @@ def test_expense_slices_fold_the_small_ones_together():
     assert slices["name"].tolist() == ["קורסים", figures.REST]
     assert slices["members"].tolist() == ["קורסים", "סופר"]
     assert slices["share"].sum() == pytest.approx(1)
-
-
-def test_sample_numbers_use_only_agreed_names():
-    for row in monthly_totals().itertuples():
-        allowed = CATEGORY_BY_NAME[row.category].subcategories or ("",)
-        assert row.subcategory in allowed

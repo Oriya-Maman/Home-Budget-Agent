@@ -1,4 +1,4 @@
-"""The category table shared by the expenses and income screens."""
+"""The yearly table: every category with its twelve months side by side."""
 
 from html import escape
 
@@ -9,67 +9,30 @@ from budget.schema import KINDS
 from ui.format import MONTHS, number
 
 # Column in the figures table -> heading on the screen.
-Columns = dict[str | int, str]
-
-SUMMARY_COLUMNS: Columns = {"average": "ממוצע חודשי", "year_total": "סה״כ שנתי"}
-YEAR_COLUMNS: Columns = {
+_COLUMNS: dict[str | int, str] = {
     **{month: name for month, name in enumerate(MONTHS, start=1)},
     "year_total": "סה״כ",
     "average": "ממוצע",
 }
 
 
-def _line(name: str, row: pd.Series, columns: Columns, css: str = "") -> str:
-    cells = "".join(
-        f'<span class="num c-{key}">{number(row[key])}</span>' for key in columns
+def _line(name: str, row: pd.Series, css: str = "") -> str:
+    cells = "".join(f'<td class="num">{number(row[key])}</td>' for key in _COLUMNS)
+    return f'<tr class="{css}"><th scope="row">{escape(name)}</th>{cells}</tr>'
+
+
+def show_year_table(table: pd.DataFrame, total_label: str) -> None:
+    """table comes from category_table(). Only whole categories are shown."""
+    rows = table[table["detail"] == ""]
+    lines = []
+    for kind in KINDS:
+        group = rows[rows["kind"] == kind]
+        lines += [_line(row["label"], row) for _, row in group.iterrows()]
+        lines.append(_line(f"סה״כ {kind}", group[list(_COLUMNS)].sum(), "sum"))
+    lines.append(_line(total_label, rows[list(_COLUMNS)].sum(), "sum"))
+    heads = "".join(f'<th scope="col">{title}</th>' for title in _COLUMNS.values())
+    st.html(
+        '<div class="year-table" tabindex="0" role="region" aria-label="כל החודשים">'
+        f"<table><thead><tr><th></th>{heads}</tr></thead>"
+        f"<tbody>{''.join(lines)}</tbody></table></div>"
     )
-    return f'<div class="row {css}"><span>{escape(name)}</span>{cells}</div>'
-
-
-def _category(rows: pd.DataFrame, columns: Columns) -> str:
-    """A category's row. When it has parts, clicking it opens them."""
-    whole, parts = rows.iloc[0], rows.iloc[1:]
-    line = _line(whole["label"], whole, columns)
-    if parts.empty:
-        return f'<div class="item">{line}</div>'
-    inner = "".join(
-        _line(part["detail"], part, columns, "part") for _, part in parts.iterrows()
-    )
-    return f'<details class="item"><summary>{line}</summary>{inner}</details>'
-
-
-def _group(kind: str, rows: pd.DataFrame, columns: Columns) -> str:
-    heads = "".join(
-        f'<span class="c-{key}">{escape(title)}</span>' for key, title in columns.items()
-    )
-    body = "".join(
-        _category(category, columns)
-        for _, category in rows.groupby("category", sort=False)
-    )
-    total = rows.loc[rows["detail"] == "", list(columns)].sum()
-    return (
-        f'<div class="row head"><span>{escape(kind)}</span>{heads}</div>{body}'
-        + _line(f"סה״כ {kind}", total, columns, "total")
-    )
-
-
-def show_category_sheet(table: pd.DataFrame, columns: Columns, total_label: str) -> None:
-    """One card per kind (cash-flow, non-cash-flow) and a grand total."""
-    year_view = columns is YEAR_COLUMNS
-    css = "sheet year" if year_view else f"sheet cols-{len(columns)}"
-    size = f"--cols: {len(columns)}"
-
-    def card(content: str) -> str:
-        return (
-            f'<div class="{css}" style="{size}" tabindex="0">'
-            f'<div class="sheet-inner">{content}</div></div>'
-        )
-
-    cards = [
-        card(_group(kind, table[table["kind"] == kind], columns))
-        for kind in KINDS
-        if (table["kind"] == kind).any()
-    ]
-    total = table.loc[table["detail"] == "", list(columns)].sum()
-    cards.append(card(_line(total_label, total, columns, "grand")))
-    st.html("".join(cards))

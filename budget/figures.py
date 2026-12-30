@@ -12,7 +12,12 @@ from dataclasses import dataclass
 import pandas as pd
 
 from budget.schema import (
-    CASH_FLOW, CATEGORIES, EXPENSE, INCOME, NON_CASH_FLOW, OWNERS,
+    CASH_FLOW,
+    CATEGORIES,
+    EXPENSE,
+    INCOME,
+    NON_CASH_FLOW,
+    OWNERS,
 )  # fmt: skip
 
 REST = "כל השאר"
@@ -109,7 +114,7 @@ def category_table(
 
 
 def left_for_savings(totals: pd.DataFrame, year: int, month: int | None) -> Balance:
-    """All income minus all expenses."""
+    """All income minus all expenses. The dashboard calls it יתרה חודשית."""
     rows = _period(totals, year, month)
     total = _sum(rows, INCOME) - _sum(rows, EXPENSE)
     months = _months_with_data(totals, year) if month is None else 1
