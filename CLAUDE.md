@@ -46,6 +46,8 @@ agent lives in the collapsible side panel (`ui/agent_panel.py`).
   `run_tool()`. A result with a `change` must wait for "אשר" and then `commit()`.
 - Tool results are shown to the user, so they never contain transaction ids.
 - `agent/runner.py`: the panel calls `ask()`. Keep its signature and return type.
+  The model's instructions are in `agent/prompt.py`. Tests use a fake provider,
+  never a real key.
 
 ## Commands
 

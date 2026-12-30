@@ -58,7 +58,7 @@ def test_no_transaction_id_on_the_screens(app):
     assert not any(id_ in shown for id_ in ids)
 
 
-def test_example_question_gets_a_clear_reply_and_new_chat_clears_it(app):
+def test_without_a_key_the_reply_is_clear_and_new_chat_clears_it(app):
     app.button(key="example-0").click().run()
     assert not app.exception
     assert app.session_state.chat[0]["text"] == EXAMPLES[0]
