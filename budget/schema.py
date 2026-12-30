@@ -13,9 +13,8 @@ CASH_FLOW = "שוטף"
 NON_CASH_FLOW = "חד-פעמי"
 KINDS = (CASH_FLOW, NON_CASH_FLOW)
 
-# Made-up names. The screens and the data files show them as they are here.
-PARTNER_A = "נועה"
-PARTNER_B = "יואב"
+PARTNER_A = "בן זוג א'"
+PARTNER_B = "בן זוג ב'"
 JOINT = "משותף"
 OWNERS = (PARTNER_A, PARTNER_B, JOINT)
 
