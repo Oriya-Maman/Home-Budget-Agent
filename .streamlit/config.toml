@@ -1,13 +1,13 @@
 [theme]
 base = "light"
-font = "Assistant:https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap, sans-serif"
-primaryColor = "#c2560c"
-backgroundColor = "#fdf8ef"
+font = "Rubik:https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap, sans-serif"
+primaryColor = "#c94a14"
+backgroundColor = "#fff9ea"
 secondaryBackgroundColor = "#ffffff"
-textColor = "#3b2a1a"
-borderColor = "#eee1cd"
-baseRadius = "0.6rem"
-showWidgetBorder = true
+textColor = "#4a1d14"
+borderColor = "#f3e3c0"
+baseRadius = "0.9rem"
+showWidgetBorder = false
 
 [client]
 toolbarMode = "minimal"
