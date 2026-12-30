@@ -1,5 +1,6 @@
 """The collapsible side panel: review list, chat and settings."""
 
+from datetime import date
 from html import escape
 
 import pandas as pd
@@ -9,7 +10,8 @@ from agent.runner import AgentError, AgentReply, ask
 from budget.config import load_model_settings
 from budget.review import choose_category, choose_kind, suggest_category
 from budget.saved import Change, SaveError, commit, month_key
-from budget.schema import CATEGORIES, EXPENSE
+from budget.schema import CATEGORIES, EXPENSE, INCOME
+from ui.charts import year_bars
 from ui.format import money
 from ui.icons import icon
 
@@ -101,14 +103,76 @@ def _show_review(waiting: pd.DataFrame) -> None:
         )
 
 
-def _show_message(message: dict) -> None:
+def _approve(index: int) -> None:
+    message = st.session_state.chat[index]
+    try:
+        for proposal in message["reply"].proposals:
+            commit(proposal.change)
+        message["answered"] = "נשמר"
+    except SaveError as error:
+        st.session_state.message = str(error)
+
+
+def _cancel(index: int) -> None:
+    st.session_state.chat[index]["answered"] = "לא נשמר"
+
+
+def _show_proposals(message: dict, index: int) -> None:
+    with st.container(key=f"proposal-{index}"):
+        lines = "".join(f"<div>{escape(p.text)}</div>" for p in message["reply"].proposals)
+        st.html(f'<div class="review-item">{lines}</div>')
+        if "answered" in message:
+            st.html(f'<div class="soft">{message["answered"]}</div>')
+            return
+        answers = st.container(horizontal=True, key=f"proposal-answers-{index}")
+        answers.button(
+            "אשר", type="primary", width="stretch", key=f"approve-{index}",
+            on_click=_approve, args=(index,),
+        )  # fmt: skip
+        answers.button(
+            "ביטול", width="stretch", key=f"cancel-{index}", on_click=_cancel, args=(index,)
+        )
+
+
+def _show_table(table: pd.DataFrame, index: int) -> None:
+    if list(table) == ["חודש", "סכום"]:  # one category over the year
+        amounts = pd.Series(table["סכום"].tolist(), index=range(1, 13))
+        chart = year_bars(amounts, None)
+        chart.config.background = "transparent"
+        st.altair_chart(chart, theme=None, key=f"chart-{index}")
+        return
+    st.html(f'<div class="answer-table">{"".join(map(_line, table.to_dict("records")))}</div>')
+
+
+def _line(row: dict) -> str:
+    """One row of a tool's table: what it is, a small second line, the amount.
+
+    The panel is narrow. The other columns are in the agent's steps.
+    """
+    names = [row[name] for name in ("תיאור", "סוג מסמך", "קטגוריה") if row.get(name)]
+    small = [row.get("בעיה"), names[1] if len(names) > 1 else row.get("סוג")]
+    if "תאריך" in row:
+        day = date.fromisoformat(row["תאריך"])
+        small.append(f'<span class="num">{day.day}.{day.month}</span>')
+    # In a summary every amount is positive and the direction is written.
+    comes_in = row["כיוון"] == INCOME if "כיוון" in row else row["סכום"] > 0
+    amount = money(abs(row["סכום"]), "strong", exact=True)
+    return (
+        f'<div><span>{escape(names[0])}<small>{" · ".join(filter(None, small))}</small></span>'
+        f'{f"<b>+{amount}</b>" if comes_in else amount}</div>'
+    )
+
+
+def _show_message(message: dict, index: int) -> None:
     with st.chat_message(message["role"]):
         st.write(message["text"])
         reply: AgentReply | None = message.get("reply")
         if reply is None:
             return
-        if reply.table is not None:
-            st.dataframe(reply.table, hide_index=True)
+        if reply.table is not None and len(reply.table):
+            _show_table(reply.table, index)
+        if reply.proposals:
+            _show_proposals(message, index)
         if reply.steps:
             with st.expander("הצעדים של הסוכן"):
                 for step in reply.steps:
@@ -145,18 +209,19 @@ def show_agent_panel() -> None:
         typed = st.chat_input("שאלה לסוכן")
         with st.expander("הגדרות"):
             model = st.selectbox(
-                "מודל", models, placeholder="עוד לא הוגדר מודל", disabled=not models
+                "מודל", models, key="model", placeholder="עוד לא הוגדר מודל", disabled=not models
             )
 
         question = typed or st.session_state.pop("question", None)
         with messages:
-            for message in st.session_state.chat:
-                _show_message(message)
+            count = len(st.session_state.chat)
+            for i, message in enumerate(st.session_state.chat):
+                _show_message(message, i)
             if question:
                 asked = {"role": "user", "text": question}
-                _show_message(asked)
+                _show_message(asked, count)
                 answer = _answer(question, model)
-                _show_message(answer)
+                _show_message(answer, count + 1)
                 st.session_state.chat += [asked, answer]
 
 
