@@ -12,7 +12,7 @@ from budget import figures, issues
 from budget.review import REMOVED, apply_decisions, choose_category, choose_kind
 from budget.saved import Change, month_key
 from budget.schema import (
-    CATEGORY_BY_NAME, CATEGORY_NAMES, INCOME, INTERNAL_TRANSFER, KINDS, LARGE_GROCERIES,
+    CATEGORIES, CATEGORY_BY_NAME, CATEGORY_NAMES, INCOME, INTERNAL_TRANSFER, KINDS, LARGE_GROCERIES,
     LARGE_GROCERIES_FROM, NON_CASH_FLOW, SMALL_GROCERIES,
 )  # fmt: skip
 from budget.transactions import monthly_totals
@@ -55,6 +55,12 @@ def _transaction(data: BudgetData, day: Date, amount: float, description: str | 
 
 
 def _pick_category(row, category: str | None, subcategory: str | None) -> dict[str, str]:
+    # "ציוד לימודי" alone is enough, because only one category has it.
+    if category not in CATEGORY_NAMES:
+        part = category or subcategory
+        inside = [c.name for c in CATEGORIES if part in c.subcategories]
+        if len(inside) == 1:
+            category, subcategory = inside[0], part
     name = one_of(category, CATEGORY_NAMES, "קטגוריה")
     if name is None:
         raise ToolError("צריך לבחור קטגוריה")
@@ -176,7 +182,9 @@ def save(
     if action == SET_CATEGORY:
         decision = _pick_category(row, category, subcategory)
         after = _describe(decision)
-        return _proposal(data, row, decision, f"לסווג את {_named(row)}", before, after)
+        chosen = ", ".join(filter(None, (decision["category"], decision["subcategory"])))
+        text = f"לסווג כ{chosen}: {_named(row)}"
+        return _proposal(data, row, decision, text, before, after)
     if action == SET_KIND:
         kind = one_of(kind, KINDS, "סוג")
         if kind is None or row.category in ("", INTERNAL_TRANSFER):
@@ -185,7 +193,7 @@ def save(
         # An earlier approved category must stay when only the kind changes.
         decision = data.saved.decisions.get(row.id, {}) | decision
         after = _describe(row._asdict() | decision)
-        return _proposal(data, row, decision, f"לשנות סוג: {_named(row)}", before, after)
+        return _proposal(data, row, decision, f"לשנות ל{kind}: {_named(row)}", before, after)
 
     twins = data.transactions[data.transactions["date"].dt.date == day]
     twins = twins[(twins["description"] == row.description) & (twins["amount"] == row.amount)]

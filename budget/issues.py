@@ -71,7 +71,7 @@ def _waiting(rows: pd.DataFrame, year: int) -> list[Issue]:
 def _duplicates(rows: pd.DataFrame) -> list[Issue]:
     again = rows[rows.duplicated(_SAME)]
     return [
-        _issue(DUPLICATE, row, "אותו מקום, אותו יום ואותו סכום יותר מפעם אחת", "למחוק אחד מהם?")
+        _issue(DUPLICATE, row, "אותו מקום, אותו יום ואותו סכום יותר מפעם אחת", "למחוק את החיוב המיותר?")
         for row in again.itertuples()
     ]
 

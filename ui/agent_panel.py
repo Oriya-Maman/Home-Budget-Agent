@@ -1,6 +1,5 @@
 """The collapsible side panel: review list, chat and settings."""
 
-from datetime import date
 from html import escape
 
 import pandas as pd
@@ -10,10 +9,11 @@ from agent.runner import AgentError, AgentReply, ask
 from budget.config import load_model_settings
 from budget.review import choose_category, choose_kind, suggest_category
 from budget.saved import Change, SaveError, commit, month_key
-from budget.schema import CATEGORIES, EXPENSE, INCOME
+from budget.schema import CATEGORIES, EXPENSE
 from ui.charts import year_bars
 from ui.format import money
 from ui.icons import icon
+from ui.steps import step_html, table_line
 
 EXAMPLES = (
     "כמה הוצאנו על סופר?",
@@ -141,26 +141,7 @@ def _show_table(table: pd.DataFrame, index: int) -> None:
         chart.config.background = "transparent"
         st.altair_chart(chart, theme=None, key=f"chart-{index}")
         return
-    st.html(f'<div class="answer-table">{"".join(map(_line, table.to_dict("records")))}</div>')
-
-
-def _line(row: dict) -> str:
-    """One row of a tool's table: what it is, a small second line, the amount.
-
-    The panel is narrow. The other columns are in the agent's steps.
-    """
-    names = [row[name] for name in ("תיאור", "סוג מסמך", "קטגוריה") if row.get(name)]
-    small = [row.get("בעיה"), names[1] if len(names) > 1 else row.get("סוג")]
-    if "תאריך" in row:
-        day = date.fromisoformat(row["תאריך"])
-        small.append(f'<span class="num">{day.day}.{day.month}</span>')
-    # In a summary every amount is positive and the direction is written.
-    comes_in = row["כיוון"] == INCOME if "כיוון" in row else row["סכום"] > 0
-    amount = money(abs(row["סכום"]), "strong", exact=True)
-    return (
-        f'<div><span>{escape(names[0])}<small>{" · ".join(filter(None, small))}</small></span>'
-        f'{f"<b>+{amount}</b>" if comes_in else amount}</div>'
-    )
+    st.html(f'<div class="answer-table">{"".join(map(table_line, table.to_dict("records")))}</div>')
 
 
 def _show_message(message: dict, index: int) -> None:
@@ -175,9 +156,7 @@ def _show_message(message: dict, index: int) -> None:
             _show_proposals(message, index)
         if reply.steps:
             with st.expander("הצעדים של הסוכן"):
-                for step in reply.steps:
-                    st.write(f"**{step.tool}**")
-                    st.json({"קלט": step.arguments, "תוצאה": step.result})
+                st.html("".join(step_html(i, step) for i, step in enumerate(reply.steps, 1)))
 
 
 def _answer(question: str, model: str | None) -> dict:

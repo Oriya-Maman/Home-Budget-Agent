@@ -14,6 +14,8 @@ DOCUMENTS = SOURCES[-1]
 SUBCATEGORIES = tuple(dict.fromkeys(name for c in CATEGORIES for name in c.subcategories))
 NEWEST, LARGEST = "תאריך", "סכום"
 MOST_ROWS = 50
+# With more groups than this, the sums per group are left out: summarize fits better.
+MOST_GROUPS = 12
 
 
 def _category(name: str | None) -> str | None:
@@ -34,6 +36,13 @@ def _documents(rows: pd.DataFrame, name: str) -> ToolResult:
         "מסמכים": table.to_dict("records"),
     }
     return ToolResult(data, table)
+
+
+def _sums(in_totals: pd.DataFrame) -> dict[str, float]:
+    """The exact sum of each part, so that the model never adds rows by itself."""
+    names = in_totals["category"] + in_totals["subcategory"].map(lambda part: f", {part}" if part else "")
+    sums = in_totals.groupby(names, sort=False)["value"].sum()
+    return {name: money(amount) for name, amount in sums.items()} if 1 < len(sums) <= MOST_GROUPS else {}
 
 
 def list_transactions(
@@ -92,6 +101,8 @@ def list_transactions(
     if text:
         rows = rows[rows["description"].str.contains(str(text), case=False, regex=False)]
 
+    # Newest first: when only some rows are shown, the recent ones matter more.
+    rows = rows.iloc[::-1]
     if sort == LARGEST:
         rows = rows.sort_values("amount", key=abs, ascending=False, kind="stable")
     in_totals = counted(rows)
@@ -102,8 +113,15 @@ def list_transactions(
         "סך הכנסות": money(in_totals.loc[in_totals["direction"] == INCOME, "value"].sum()),
         "סך הוצאות": money(in_totals.loc[in_totals["direction"] == EXPENSE, "value"].sum()),
         "תנועות שלא נספרות בסכומים": len(rows) - len(in_totals),
+        "תנועות בלי קטגוריה": int((rows["category"] == "").sum()),
         "תנועות": table.head(limit).to_dict("records"),
     }
+    if sums := _sums(in_totals):
+        result["סכום לפי פירוט"] = sums
     if len(rows) > limit:
-        result["הערה"] = f"מוצגות {limit} מתוך {len(rows)}. הסכומים הם של כולן"
+        shown = "הגדולות" if sort == LARGEST else "האחרונות"
+        result["הערה"] = (
+            f"מוצגות רק {limit} {shown} מתוך {len(rows)}. הסכומים הם של כולן. "
+            "כדי למצוא תנועה מסוימת, לסנן לפי חודש או מילה"
+        )
     return ToolResult(result, table)

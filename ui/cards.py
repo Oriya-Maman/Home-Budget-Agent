@@ -16,11 +16,20 @@ def _open_agent() -> None:
     st.session_state.open_agent = True
 
 
-def show_header(title: str, amount: float, picture: str, *notes: tuple[str, float]) -> None:
-    """The main number of the screen. Each note is a label and a smaller number."""
-    small = "".join(
-        f'<span class="note">{label} {money(value, "strong")}</span>' for label, value in notes
+def _note(label: str, value: float, meaning: str = "") -> str:
+    """meaning explains the number, on hover or on a tap."""
+    text = f'{label} {money(value, "strong")}'
+    if not meaning:
+        return f'<span class="note">{text}</span>'
+    return (
+        f'<span class="note explained" tabindex="0">{text}'
+        f'<span class="meaning" role="tooltip">{meaning}</span></span>'
     )
+
+
+def show_header(title: str, amount: float, picture: str, *notes: tuple) -> None:
+    """The main number of the screen. Each note is a label, a smaller number and maybe its meaning."""
+    small = "".join(_note(*note) for note in notes)
     waiting = len(st.session_state.waiting)
     with st.container(key="header"):
         st.html(
