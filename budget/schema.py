@@ -9,8 +9,8 @@ from dataclasses import dataclass
 INCOME = "הכנסה"
 EXPENSE = "הוצאה"
 
-CASH_FLOW = "תזרימי"
-NON_CASH_FLOW = "לא תזרימי"
+CASH_FLOW = "שוטף"
+NON_CASH_FLOW = "חד-פעמי"
 KINDS = (CASH_FLOW, NON_CASH_FLOW)
 
 PARTNER_A = "בן זוג א'"
@@ -109,12 +109,12 @@ CATEGORIES = (
     ),
     Category("תרומות", EXPENSE, CASH_FLOW),
     Category("עמלות", EXPENSE, CASH_FLOW, ("עמלות בנק", "דמי כרטיס")),
-    Category("הוצאה תזרימית אחרת", EXPENSE, CASH_FLOW, label="אחר"),
+    Category("הוצאה שוטפת אחרת", EXPENSE, CASH_FLOW, label="אחר"),
     Category("רכב", EXPENSE, NON_CASH_FLOW, ("תיקונים", "טסט", "אגרות")),
     Category("בית", EXPENSE, NON_CASH_FLOW, ("מוצרי חשמל", "ריהוט ועיצוב", "תיקונים")),
     Category("קורסים", EXPENSE, NON_CASH_FLOW),
     Category("חופשות", EXPENSE, NON_CASH_FLOW, ("טיסות", "לינה", "הוצאות בחופשה")),
-    Category("הוצאה לא תזרימית אחרת", EXPENSE, NON_CASH_FLOW, label="אחר"),
+    Category("הוצאה חד-פעמית אחרת", EXPENSE, NON_CASH_FLOW, label="אחר"),
 )  # fmt: skip
 
 # Money moving between the household's own accounts, including the monthly

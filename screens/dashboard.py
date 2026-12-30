@@ -28,7 +28,7 @@ year = figures.year_figures(totals, period.year)
 tiles = (
     ("ממוצע הכנסה חודשי", year.average_income),
     ("ממוצע הוצאה חודשי", year.average_expense),
-    (f"הוצאות לא תזרימיות ב־{period.year}", year.non_cash_flow_expense),
+    (f"הוצאות חד-פעמיות ב־{period.year}", year.non_cash_flow_expense),
     ("חיסכון חודשי להוצאות גדולות", year.monthly_set_aside),
 )
 
@@ -37,7 +37,7 @@ st.html(
     <div class="savings">
       <div class="label">נותר לחיסכון, {period.name}</div>
       <div class="main">{money(savings.total, "big")}{average(savings)}</div>
-      <div class="second"><span>יתרה שוטפת, תזרימי בלבד</span>
+      <div class="second"><span>יתרה שוטפת</span>
         {money(current.total, "value")}{average(current)}</div>
     </div>
     """
