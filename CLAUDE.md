@@ -31,13 +31,15 @@ after the group agreed.
 ## Screens
 
 Exactly three: expenses, income, dashboard. Numbers and charts only, with no
-written conclusions and nothing the user does not need. Everything about the
+written conclusions, no transaction ids and nothing the user does not need. Everything about the
 agent lives in the collapsible side panel (`ui/agent_panel.py`).
 
 ## Connection points
 
-- `budget/preview.py` holds sample totals. Replace `monthly_totals()` with one
-  that reads the files in `data/` and returns the same columns, then delete it.
+- `budget/transactions.py` reads the files in `data/`. The screens and the tools
+  both start from `load_transactions()`.
+- `budget/review.py` finds what waits for the user and applies what she approved.
+  Approvals live in the session only. The save tool should write them to a file.
 - `agent/runner.py`: the panel calls `ask()`. Keep its signature and return type.
 
 ## Commands

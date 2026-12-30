@@ -1,23 +1,30 @@
 import streamlit as st
 
 from budget.figures import category_table
-from budget.schema import INCOME, JOINT, PARTNER_A, PARTNER_B
-from ui.category_sheet import SUMMARY_COLUMNS, YEAR_COLUMNS, show_category_sheet
+from budget.schema import INCOME, PARTNER_A, PARTNER_B
+from ui.cards import show_header, show_squares
+from ui.category_sheet import show_year_table
+from ui.format import money
+from ui.icons import icon
+from ui.theme import PARTNER_COLORS
 
 totals, period = st.session_state.totals, st.session_state.period
+whole_year = period.month is None
+
 table = category_table(totals, INCOME, period.year, period.month, "owner")
+whole = table[table["detail"] == ""]
+notes = [("ממוצע לחודש", whole["average"].sum())] if whole_year else []
 
-if period.month is None:
-    # Clicking a category opens a row for each partner.
-    columns = YEAR_COLUMNS
-else:
-    # The partners already have columns of their own here.
-    table = table[table["detail"] == ""]
-    owners = [PARTNER_A, PARTNER_B] + ([JOINT] if table[JOINT].any() else [])
-    columns = {
-        **{owner: owner for owner in owners},
-        "period": "סך הכל חודשי",
-        **SUMMARY_COLUMNS,
-    }
-
-show_category_sheet(table, columns, "סה״כ הכנסות")
+show_header("הכנסות", whole["period"].sum(), "wallet", *notes)
+st.html(
+    '<div class="partners">'
+    + "".join(
+        f'<div class="card">{icon("user-circle", color)}'
+        f'<div>{partner}{money(whole[partner].sum(), "amount")}</div></div>'
+        for partner, color in zip((PARTNER_A, PARTNER_B), PARTNER_COLORS)
+    )
+    + "</div>"
+)
+show_squares(table, INCOME, whole_year)
+if whole_year and st.toggle("כל החודשים בטבלה", key="year-table"):
+    show_year_table(table, "סה״כ הכנסות")
